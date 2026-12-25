@@ -62,3 +62,10 @@ canvas{touch-action:none}
 .primary-btn:active,.secondary-btn:active,.hud-btn:active{transform:scale(.97)}
 .world-card:not(.locked):hover{transform:translateY(-2px);border-color:var(--world)}
 @media(max-width:520px){.hud-meta{gap:5px}.hud-pill{padding:5px 8px;font-size:8px}.hud-pill small{font-size:7px}}
+
+/* NINERIFT v2.1 interaction reliability */
+.game-overlay{z-index:5;pointer-events:auto}
+.game-overlay .overlay-panel{position:relative;z-index:6;pointer-events:auto}
+.game-overlay button{position:relative;z-index:7;pointer-events:auto;touch-action:manipulation}
+.hud-btn,.icon-btn,.primary-btn,.secondary-btn,.small-btn,.text-btn,.world-card{touch-action:manipulation}
+.canvas-wrap canvas{display:block;touch-action: none}
