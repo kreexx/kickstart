@@ -1,38 +1,88 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#10131c" />
-  <title>ORBIT HOP — Arcade Game</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#090b18">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="ORBIT HOP — a KREEXX original atmospheric arcade journey.">
+  <title>ORBIT HOP — KREEXX PLAY LAB</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="shell">
+  <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Orbit Hop home"><span class="brand-mark">●</span> ORBIT HOP</a>
-      <div class="top-meta">A tiny arcade adventure</div>
+      <a class="brand" href="#" aria-label="KREEXX home"><span class="brand-mark">K</span><span>KREEXX <small>PLAY LAB</small></span></a>
+      <div class="top-actions">
+        <button class="icon-btn" id="soundQuick" aria-label="Toggle sound" title="Toggle sound">♫</button>
+        <button class="icon-btn" id="openSettings" aria-label="Open settings" title="Settings">⚙</button>
+      </div>
     </header>
 
-    <section class="game-wrap" aria-label="Orbit Hop game">
-      <canvas id="game" width="480" height="720" aria-label="Game canvas"></canvas>
-      <div class="hud">
-        <div class="hud-pill"><span class="hud-label">STAGE</span><strong id="stageName">LAVA FIELDS</strong></div>
-        <div class="hud-pill score-pill"><span class="hud-label">SCORE</span><strong id="score">00</strong></div>
-      </div>
-      <div class="overlay" id="overlay">
-        <div class="panel">
-          <div class="eyebrow" id="eyebrow">A WORLD OF BOUNCES</div>
-          <h1 id="panelTitle">ORBIT<br><em>HOP</em></h1>
-          <p id="panelText">Tap to bounce. Keep the orb alive. Every new arena changes the rules.</p>
-          <button id="startBtn" type="button">START RUN <span>↗</span></button>
-          <div class="hint">TAP / CLICK / SPACE TO HOP</div>
+    <main>
+      <section id="homeScreen" class="screen active home-screen">
+        <div class="home-orbit orbit-one"></div><div class="home-orbit orbit-two"></div>
+        <div class="hero">
+          <div class="eyebrow"><span class="pulse"></span> KREEXX ORIGINAL • ARCADE EXPEDITION</div>
+          <div class="hero-ball"><span></span></div>
+          <p class="pretitle">THE UNIVERSE IS YOUR PLAYGROUND</p>
+          <h1>ORBIT<span>HOP</span></h1>
+          <p class="tagline">Nine worlds. One tiny orb. <em>Zero chill.</em></p>
+          <p class="intro">Bounce through wild environments, ride the forces of nature and see how far your momentum takes you.</p>
+          <div class="hero-actions">
+            <button class="primary-btn" id="playBtn">LET'S HOP <span>↗</span></button>
+            <button class="secondary-btn" id="worldsBtn">EXPLORE WORLDS</button>
+          </div>
+          <div class="home-stats">
+            <div><b id="homeWorldCount">01 / 09</b><small>WORLD TRACKER</small></div>
+            <div><b id="homeBest">0</b><small>BEST SCORE</small></div>
+            <div><b>V 1.0</b><small>FIRST EXPEDITION</small></div>
+          </div>
         </div>
-      </div>
-      <div class="toast" id="toast">NEW ARENA</div>
-    </section>
-    <footer class="footer"><span>ONE ORB. MANY WORLDS.</span><span>MADE TO PLAY · v1.0</span></footer>
-  </main>
+        <div class="scroll-note">TAP • BOUNCE • SURVIVE <span>✦</span></div>
+      </section>
+
+      <section id="worldScreen" class="screen">
+        <div class="page-heading"><div class="eyebrow">YOUR EXPEDITION</div><h2>CHOOSE YOUR <span>WORLD</span></h2><p>Worlds unlock as you complete each stage.</p></div>
+        <div class="world-grid" id="worldGrid"></div>
+        <div class="page-actions"><button class="secondary-btn" data-go="home">BACK HOME</button></div>
+      </section>
+
+      <section id="settingsScreen" class="screen">
+        <div class="page-heading"><div class="eyebrow">TUNE YOUR EXPERIENCE</div><h2>GAME <span>SETTINGS</span></h2><p>Your preferences are saved on this device.</p></div>
+        <div class="settings-layout">
+          <div class="settings-card">
+            <div class="setting-row"><div><b>Sound</b><small>Music and game effects</small></div><label class="switch"><input id="soundToggle" type="checkbox"><span></span></label></div>
+            <div class="setting-row"><div><b>Master volume</b><small>Overall audio level</small></div><input id="volumeSlider" class="range" type="range" min="0" max="100" value="65"></div>
+            <div class="setting-row"><div><b>Difficulty</b><small>Changes physics and hazard pressure</small></div><select id="difficultySelect"><option value="chill">Chill</option><option value="normal">Normal</option><option value="spicy">Spicy</option></select></div>
+            <div class="setting-row"><div><b>Reduced effects</b><small>Fewer particles and less motion</small></div><label class="switch"><input id="reducedToggle" type="checkbox"><span></span></label></div>
+            <div class="setting-row"><div><b>Fullscreen</b><small>Expand the play area</small></div><button class="small-btn" id="fullscreenBtn">ENTER</button></div>
+          </div>
+          <div class="settings-card progression-card">
+            <div class="card-title"><span>✦</span><div><b>PROGRESSION</b><small>Your personal expedition record</small></div></div>
+            <div class="progress-summary"><div><strong id="progressLevel">01</strong><small>CURRENT WORLD</small></div><div><strong id="progressCompleted">0/9</strong><small>COMPLETED</small></div><div><strong id="progressBest">0</strong><small>BEST SCORE</small></div></div>
+            <div class="progress-track"><span id="progressFill"></span></div>
+            <div id="progressList" class="progress-list"></div>
+            <button class="text-btn" id="resetProgressBtn">RESET LOCAL PROGRESSION</button>
+          </div>
+          <div class="settings-card info-card">
+            <div class="card-title"><span>◎</span><div><b>CONTROLS</b><small>Easy to learn, hard to master</small></div></div>
+            <p><kbd>SPACE</kbd> / <kbd>↑</kbd> / <kbd>W</kbd> or <b>TAP</b> to hop. Hold nothing — time each bounce. Press <kbd>ESC</kbd> to pause.</p>
+            <div class="card-title about-title"><span>✧</span><div><b>ABOUT ORBIT HOP</b><small>A KREEXX original</small></div></div>
+            <p>Travel across nine atmospheric worlds in a lightweight browser arcade adventure. Built with Canvas 2D and original synthesized sound.</p>
+          </div>
+        </div>
+        <div class="page-actions"><button class="secondary-btn" data-go="home">BACK HOME</button></div>
+      </section>
+
+      <section id="gameScreen" class="screen game-screen">
+        <div class="game-hud"><button class="hud-btn" id="exitGame">← MENU</button><div class="hud-world"><small>WORLD <span id="hudIndex">01</span> / 09</small><b id="hudWorld">INFERNO</b></div><div class="hud-score"><small>SCORE</small><b id="scoreValue">0</b></div><button class="hud-btn" id="pauseBtn">Ⅱ</button></div>
+        <div class="canvas-wrap"><canvas id="gameCanvas" aria-label="ORBIT HOP gameplay"></canvas><div class="game-overlay" id="gameOverlay"><div class="overlay-panel"><div class="eyebrow" id="overlayEyebrow">READY?</div><h2 id="overlayTitle">LET'S HOP.</h2><p id="overlayText">Tap, click or press SPACE to bounce.</p><button class="primary-btn" id="overlayAction">START RUN <span>↗</span></button><button class="text-btn hidden" id="overlaySecondary">BACK TO WORLDS</button></div></div></div>
+        <div class="game-footer"><span id="gameHint">TAP / SPACE TO HOP</span><span id="lifeText">LAST CHANCE: READY</span></div>
+      </section>
+    </main>
+    <footer class="footer"><span>© KREEXX PLAY LAB</span><span>MADE TO KEEP YOU MOVING <i>✦</i></span></footer>
+  </div>
   <script src="game.js"></script>
 </body>
 </html>
