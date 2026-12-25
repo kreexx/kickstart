@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10131c" />
+  <title>ORBIT HOP — Arcade Game</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Orbit Hop home"><span class="brand-mark">●</span> ORBIT HOP</a>
+      <div class="top-meta">A tiny arcade adventure</div>
+    </header>
+
+    <section class="game-wrap" aria-label="Orbit Hop game">
+      <canvas id="game" width="480" height="720" aria-label="Game canvas"></canvas>
+      <div class="hud">
+        <div class="hud-pill"><span class="hud-label">STAGE</span><strong id="stageName">LAVA FIELDS</strong></div>
+        <div class="hud-pill score-pill"><span class="hud-label">SCORE</span><strong id="score">00</strong></div>
+      </div>
+      <div class="overlay" id="overlay">
+        <div class="panel">
+          <div class="eyebrow" id="eyebrow">A WORLD OF BOUNCES</div>
+          <h1 id="panelTitle">ORBIT<br><em>HOP</em></h1>
+          <p id="panelText">Tap to bounce. Keep the orb alive. Every new arena changes the rules.</p>
+          <button id="startBtn" type="button">START RUN <span>↗</span></button>
+          <div class="hint">TAP / CLICK / SPACE TO HOP</div>
+        </div>
+      </div>
+      <div class="toast" id="toast">NEW ARENA</div>
+    </section>
+    <footer class="footer"><span>ONE ORB. MANY WORLDS.</span><span>MADE TO PLAY · v1.0</span></footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
