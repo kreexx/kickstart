@@ -1,35 +1,31 @@
-# ORBIT HOP — KREEXX PLAY LAB
+# NINERIFT — KREEXX PLAY LAB
 
-An original, lightweight browser arcade prototype built with HTML, CSS and Canvas 2D.
+Nine worlds. One survivor. A lightweight browser arcade platform-survival game built with HTML, CSS and Canvas 2D.
 
-## Files
-- `index.html` — landing page, world browser, settings and game shell
-- `style.css` — responsive visual system
-- `game.js` — game loop, worlds, synthesized sound, local progression
+## Publish on GitHub Pages
+1. Extract this ZIP.
+2. In your GitHub repository, open **Settings → General** and rename the repository to `ninerift` (if you want the new URL below).
+3. Open the repository's **Code** tab → **Add file → Upload files**.
+4. Upload the four files in this ZIP directly into the repository root: `index.html`, `style.css`, `game.js`, and `README.md`. Do not upload the containing folder.
+5. Commit the changes to `main`.
+6. Check **Settings → Pages** and ensure deployment is from `main` / root.
+7. In the repository's **About** panel, set the Website field to `https://kreexx.github.io/ninerift/`.
 
-## Run locally
-Open `index.html` in a modern browser, or serve the folder with any static web server.
-
-## Publish with GitHub Pages
-1. Upload all three files to the root of your `kreexx/kickstart` repository.
-2. Commit the changes to `main`.
-3. In Settings → Pages, select `Deploy from a branch`, `main`, `/ (root)`.
-4. Wait for the Pages workflow to finish.
+Once GitHub Pages finishes deploying, the game should be available at: **https://kreexx.github.io/ninerift/**
 
 ## Controls
-- Tap/click or press Space, Arrow Up, or W to hop.
-- Escape pauses the run.
-- Settings include sound, volume, difficulty, reduced effects and fullscreen.
+- Tap/click or press Space, W or ↑ to jump.
+- Jump input is a single impulse; holding does not auto-jump.
+- Esc or the pause button pauses the run.
+- Avoid hazards, land on platforms, collect each world's relics and pick up temporary power-ups.
 
-## Progress
-Settings and progression are saved in browser `localStorage` on the current device/browser. They do not sync across devices and can be cleared with browser data.
+## Gameplay systems
+- Nine themed worlds with individual palettes, layered scenery and environmental particles.
+- Progressively increasing world speed.
+- World-specific movement forces, platforming hazards, collectible combo scoring and power-ups (2× score, magnet, shield).
+- Chill / Normal / Spicy difficulty changes jump physics, gap spacing and hazard frequency.
+- Local progression, world unlocks, best score and collectible records are stored in browser localStorage.
+- Responsive portrait, landscape and desktop layouts; progress is retained locally on the same browser/device.
 
-## Audio
-Sound effects are synthesized locally with the Web Audio API. No third-party audio files are downloaded or bundled. Browsers require a user gesture before audio can play.
-
-## Performance
-Rendering uses Canvas 2D, restrained particles and gradients. No game engine, external runtime or large media assets are required.
-
-
-## Device and orientation support
-The interface adapts to portrait and landscape phones, tablets, laptops and desktop browsers. The game canvas resizes when the viewport or device orientation changes, preserving the ball's relative vertical position. Keyboard, mouse and touch/pointer input are supported. Orientation is not forcibly locked.
+## Notes
+This is a playable prototype build, not a commercial release. It uses a compact procedural Canvas art style and should be play-tested on target phones and desktop browsers. Browser audio starts after the first user interaction. Progress is local to the browser and does not sync between devices.
