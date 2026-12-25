@@ -27,40 +27,102 @@ $('soundToggle').onchange=e=>setSetting('sound',e.target.checked);$('volumeSlide
 $('fullscreenBtn').onclick=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();};
 $('resetProgressBtn').onclick=()=>{if(confirm('Reset all local progress, collectibles and best score?')){progress={unlocked:0,completed:[],best:0,scores:{},items:{}};save();renderSettings();renderHome();}};
 const audio={ctx:null,init(){if(!settings.sound)return;try{this.ctx=this.ctx||new(window.AudioContext||window.webkitAudioContext)();if(this.ctx.state==='suspended')this.ctx.resume();}catch(e){}},tone(f=440,d=.08,type='sine',v=.05){if(!settings.sound||!this.ctx)return;let o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v*settings.volume/100,this.ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,this.ctx.currentTime+d);o.connect(g);g.connect(this.ctx.destination);o.start();o.stop(this.ctx.currentTime+d);},hop(){this.tone(390,.08,'triangle',.07)},collect(){this.tone(720,.07,'sine',.06);this.tone(980,.11,'sine',.035)},boost(){this.tone(520,.12,'sawtooth',.045);this.tone(840,.18,'sine',.04)},hit(){this.tone(110,.25,'sawtooth',.08)},clear(){this.tone(520,.12);setTimeout(()=>this.tone(780,.2),100)}};
-const canvas=$('gameCanvas'),ctx=canvas.getContext('2d');let running=false,paused=false,raf=0,last=0,worldIndex=0,score=0,worldScore=0,ball,platforms=[],hazards=[],pickups=[],boosts=[],particles=[],floatTexts=[],camera=0,gravity=.48,hopPower=-9.6,gameOver=false,bonusLife=false,usedLastChance=false,stageDistance=0,combo=0,comboTimer=0,boostTimer=0,shield=0,magnetTimer=0,worldItems=0,baseSpeed=2.2,grounded=false,runTime=0;
+const canvas=$('gameCanvas'),ctx=canvas.getContext('2d');let running=false,paused=false,raf=0,last=0,overlayMode='start',worldIndex=0,score=0,worldScore=0,ball,platforms=[],hazards=[],pickups=[],boosts=[],particles=[],floatTexts=[],camera=0,gravity=.48,hopPower=-9.6,gameOver=false,bonusLife=false,usedLastChance=false,stageDistance=0,combo=0,comboTimer=0,boostTimer=0,shield=0,magnetTimer=0,worldItems=0,baseSpeed=2.2,grounded=false,runTime=0,jumpBuffer=0,coyoteTime=0;
 function resize(){let oldW=canvas.clientWidth,oldH=canvas.clientHeight,relY=ball&&oldH?ball.y/oldH:.5,r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));ctx.setTransform(dpr,0,0,dpr,0,0);if(ball&&oldH){ball.y=Math.max(ball.r+8,Math.min(r.height-ball.r-8,relY*r.height));ball.x=Math.max(ball.r+8,Math.min(r.width*.35,ball.x/oldW*r.width));}}
 window.addEventListener('resize',resize);window.addEventListener('orientationchange',()=>setTimeout(resize,120));if(window.visualViewport)visualViewport.addEventListener('resize',resize);
 function dimensions(){return{w:canvas.clientWidth,h:canvas.clientHeight};}
 function difficulty(){return settings.difficulty==='chill'?{gap:0.78,hazard:.62,gravity:.94,jump:1.02}:{spicy: {gap:1.2,hazard:1.5,gravity:1.07,jump:1.08}}[settings.difficulty]||{gap:1,hazard:1,gravity:1,jump:1};}
-function startGame(i){worldIndex=Math.max(0,Math.min(8,i|0));show('gameScreen');resize();audio.init();score=worldScore=stageDistance=runTime=0;camera=0;gameOver=false;usedLastChance=false;combo=0;comboTimer=boostTimer=magnetTimer=0;shield=0;worldItems=0;let d=dimensions(),df=difficulty();ball={x:Math.min(110,d.w*.24),y:d.h*.55,r:12,vy:0,rot:0,trail:[]};gravity=.48*df.gravity;hopPower=-9.8*df.jump;let startY=d.h*.72;platforms=[{x:-40,y:startY,w:330,h:24,type:'start'}];hazards=[];pickups=[];boosts=[];particles=[];floatTexts=[];for(let x=330;x<d.w+600;x+=180)spawnSegment(x);baseSpeed=2.15*worlds[i].speed;updateHud();$('gameHint').textContent=worlds[i].hint;$('overlayEyebrow').textContent='WORLD '+String(i+1).padStart(2,'0');$('overlayTitle').textContent=worlds[i].name;$('overlayText').textContent='Tap once to jump. Land, dodge hazards and collect '+worlds[i].item.toLowerCase()+'. Holding does not make you jump again.';$('overlayAction').textContent='START RUN ↗';$('overlaySecondary').classList.add('hidden');$('gameOverlay').classList.remove('hidden');$('lifeText').textContent=bonusLife?'✦ LAST CHANCE BANKED':'STAGE 01 / 01';show('gameScreen');resize();}
-function spawnSegment(x){let d=dimensions(),df=difficulty(),w=worlds[worldIndex],gap=(70+Math.random()*70)*df.gap,py=d.h*(.66+(Math.random()-.5)*.19),pw=105+Math.random()*65;let p={x,y:py,w:pw,h:18,type:'normal',slide:0};platforms.push(p);let hx=x+pw+gap*.48;if(Math.random()<.68*df.hazard)hazards.push({x:hx,y:py-17,w:20+Math.random()*13,h:17,type:worldIndex===5?'laser':'spike',phase:Math.random()*6});let px=x+pw*.48+(Math.random()-.5)*30;pickups.push({x:px,y:py-48-Math.random()*20,r:10,got:false,spin:Math.random()*6});if(Math.random()<.14){boosts.push({x:x+pw*.72,y:py-75,r:13,type:['double','magnet','shield'][Math.floor(Math.random()*3)],got:false});}return x+pw+gap;}
-function hop(){if(!running||paused||gameOver)return;if(grounded){ball.vy=hopPower;grounded=false;audio.hop();for(let n=0;n<5;n++)burst(ball.x,ball.y+ball.r,worlds[worldIndex].color,1.8);}else if(worldIndex===8&&ball.vy>0){ball.vy=hopPower*.82;audio.hop();}}
+let nextSpawnX=0;
+function startGame(i){
+  worldIndex=Math.max(0,Math.min(8,Number(i)||0));
+  running=false; paused=false; cancelAnimationFrame(raf); raf=0;
+  show('gameScreen'); resize(); audio.init();
+  score=0; worldScore=0; stageDistance=0; runTime=0; camera=0;
+  gameOver=false; overlayMode='start'; usedLastChance=false; grounded=false; jumpBuffer=0; coyoteTime=0; combo=0; comboTimer=0; jumpBuffer=0; coyoteTime=0;
+  boostTimer=0; magnetTimer=0; shield=0; worldItems=0;
+  const d=dimensions(),df=difficulty();
+  ball={x:Math.min(110,d.w*.24),y:d.h*.55,r:12,vy:0,vx:0,rot:0,trail:[]};
+  gravity=.48*df.gravity; hopPower=-9.8*df.jump;
+  platforms=[]; hazards=[]; pickups=[]; boosts=[]; particles=[]; floatTexts=[];
+  const firstY=d.h*.72;
+  platforms.push({x:-40,y:firstY,w:330,h:24,type:'start',gap:0});
+  nextSpawnX=290;
+  while(nextSpawnX<d.w+650) spawnSegment();
+  baseSpeed=2.15*worlds[worldIndex].speed;
+  updateHud();
+  $('gameHint').textContent=worlds[worldIndex].hint;
+  $('overlayEyebrow').textContent='WORLD '+String(worldIndex+1).padStart(2,'0');
+  $('overlayTitle').textContent=worlds[worldIndex].name;
+  $('overlayText').textContent='Tap once to jump. Land, dodge hazards and collect '+worlds[worldIndex].item.toLowerCase()+'. Holding does not make you jump again.';
+  $('overlayAction').textContent='START RUN ↗';
+  $('overlaySecondary').classList.add('hidden');
+  $('gameOverlay').classList.remove('hidden');
+  $('lifeText').textContent=bonusLife?'✦ LAST CHANCE BANKED':'STAGE 01 / 01';
+  show('gameScreen'); resize();
+}
+function spawnSegment(){
+  const d=dimensions(),df=difficulty(),w=worlds[worldIndex];
+  const x=nextSpawnX;
+  const gap=(70+Math.random()*70)*df.gap;
+  const py=d.h*(.66+(Math.random()-.5)*.19);
+  const pw=105+Math.random()*65;
+  const p={x,y:py,w:pw,h:18,type:'normal',slide:0,gap};
+  platforms.push(p);
+  const hx=x+pw+gap*.48;
+  if(Math.random()<Math.min(.9,.68*df.hazard)){
+    hazards.push({x:hx,y:py-17,w:20+Math.random()*13,h:17,type:worldIndex===5?'laser':'spike',phase:Math.random()*6});
+  }
+  const px=x+pw*.48+(Math.random()-.5)*30;
+  pickups.push({x:px,y:py-48-Math.random()*20,r:10,got:false,spin:Math.random()*6});
+  if(Math.random()<.14){
+    boosts.push({x:x+pw*.72,y:py-75,r:13,type:['double','magnet','shield'][Math.floor(Math.random()*3)],got:false});
+  }
+  nextSpawnX=x+pw+gap;
+}
+function performJump(){
+  if(!ball)return;
+  ball.vy=worldIndex===8?hopPower*.82:hopPower;
+  grounded=false;coyoteTime=0;jumpBuffer=0;
+  audio.hop();for(let n=0;n<5;n++)burst(ball.x,ball.y+ball.r,worlds[worldIndex].color,1.8);
+}
+function hop(){
+  if(!running||paused||gameOver)return;
+  jumpBuffer=8;
+  if(grounded||coyoteTime>0)performJump();
+}
 function input(e){if(e?.target?.closest('button'))return;if(e?.type==='keydown'){if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();hop();}}else hop();}
 canvas.addEventListener('pointerdown',input);window.addEventListener('keydown',e=>{if(['Space','ArrowUp','KeyW'].includes(e.code)&&$('gameScreen').classList.contains('active'))input(e);if(e.code==='Escape'&&$('gameScreen').classList.contains('active'))togglePause();});
-function togglePause(){if(!running||gameOver)return;paused=!paused;$('overlayEyebrow').textContent=paused?'PAUSED':'BACK IN';$('overlayTitle').textContent=paused?'TAKE A BREATHER':'LET’S GO';$('overlayText').textContent=paused?'Your run is paused.':'Tap to continue.';$('overlayAction').textContent='RESUME';$('gameOverlay').classList.toggle('hidden',!paused);if(!paused){last=performance.now();raf=requestAnimationFrame(loop);}}
+function togglePause(){if(!running||gameOver)return;paused=!paused;overlayMode=paused?'pause':'running';if(paused)cancelAnimationFrame(raf);$('overlayEyebrow').textContent=paused?'PAUSED':'BACK IN';$('overlayTitle').textContent=paused?'TAKE A BREATHER':'LET’S GO';$('overlayText').textContent=paused?'Your run is paused.':'Tap to continue.';$('overlayAction').textContent='RESUME';$('gameOverlay').classList.toggle('hidden',!paused);if(!paused){last=performance.now();raf=requestAnimationFrame(loop);}}
 $('pauseBtn').addEventListener('click',togglePause);
-$('exitGame').addEventListener('click',()=>{running=false;paused=false;cancelAnimationFrame(raf);show('homeScreen');});
+$('exitGame').addEventListener('click',()=>{running=false;paused=false;cancelAnimationFrame(raf);raf=0;show('homeScreen');});
 function handleOverlayAction(e){
-  e.preventDefault(); e.stopPropagation();
-  if(paused){paused=false;$('gameOverlay').classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop);return;}
-  if(gameOver){startGame(worldIndex);return;}
-  audio.init();running=true;gameOver=false;$('gameOverlay').classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop);
+  if(e){e.preventDefault();e.stopPropagation();}
+  if(paused){paused=false;$('gameOverlay').classList.add('hidden');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);return;}
+  if(overlayMode==='lastchance'){
+    overlayMode='running';gameOver=false;ball.y=dimensions().h*.55;ball.vy=0;ball.vx=0;grounded=false;shield=0;running=true;
+    $('gameOverlay').classList.add('hidden');last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);return;
+  }
+  if(overlayMode==='retry'){startGame(worldIndex);return;}
+  if(overlayMode==='next'){startGame(worldIndex===8?8:worldIndex+1);return;}
+  audio.init();overlayMode='running';running=true;gameOver=false;$('gameOverlay').classList.add('hidden');
+  last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 $('overlayAction').addEventListener('click',handleOverlayAction);
-$('overlaySecondary').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();running=false;paused=false;show('worldScreen');});
+$('overlaySecondary').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();running=false;paused=false;cancelAnimationFrame(raf);show('worldScreen');});
 function burst(x,y,color,n=8){if(settings.reduced)return;for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=.6+Math.random()*2.5;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:24+Math.random()*20,max:44,color,r:1+Math.random()*2});}}
 function popup(x,y,text,color){floatTexts.push({x,y,text,color,life:48});}
 function updateHud(){$('hudIndex').textContent=String(worldIndex+1).padStart(2,'0');$('hudWorld').textContent=worlds[worldIndex].name;let mult=boostTimer>0?2:1;$('scoreValue').textContent=Math.floor(score).toLocaleString();$('collectValue').textContent=worldItems;$('collectName').textContent=worlds[worldIndex].item;$('comboValue').textContent='×'+Math.max(1,combo);$('boostValue').textContent=boostTimer>0?'2X':magnetTimer>0?'MAGNET':shield>0?'SHIELD':'—';$('worldProgress').style.width=Math.min(100,stageDistance/2900*100)+'%';}
 function collect(p){p.got=true;worldItems++;combo=Math.min(9,combo+1);comboTimer=150;let points=(10+combo*2)*(boostTimer>0?2:1);score+=points;worldScore+=points;audio.collect();burst(p.x-camera,p.y,worlds[worldIndex].color,12);popup(p.x-camera,p.y-14,'+'+points+'  ×'+combo,worlds[worldIndex].color);progress.items[worldIndex]=(progress.items[worldIndex]||0)+1;}
 function getHit(){if(shield>0){shield=0;burst(ball.x,ball.y,'#9cf7ff',18);popup(ball.x,ball.y-25,'SHIELD SAVED','#9cf7ff');audio.boost();return;}endRun();}
-function endRun(){if(!running&&gameOver)return;running=false;gameOver=true;audio.hit();progress.best=Math.max(progress.best||0,Math.floor(score));save();if(bonusLife&&!usedLastChance){usedLastChance=true;bonusLife=false;$('lifeText').textContent='LAST CHANCE USED';$('overlayEyebrow').textContent='ONE MORE SHOT';$('overlayTitle').textContent='NOT DONE YET.';$('overlayText').textContent='Your world-clear reward gives you one final save.';$('overlayAction').textContent='USE LAST CHANCE';$('overlayAction').onclick=()=>{gameOver=false;ball.y=dimensions().h*.55;ball.vy=0;grounded=false;shield=0;running=true;$('gameOverlay').classList.add('hidden');last=performance.now();raf=requestAnimationFrame(loop);};}else{$('overlayEyebrow').textContent='RUN OVER';$('overlayTitle').textContent='ORBIT INTERRUPTED';$('overlayText').textContent='Score '+Math.floor(score).toLocaleString()+' · '+worldItems+' '+worlds[worldIndex].item.toLowerCase()+' collected · Best '+Math.floor(progress.best).toLocaleString();$('overlayAction').textContent='RETRY WORLD';$('overlayAction').onclick=()=>startGame(worldIndex);$('overlaySecondary').classList.remove('hidden');} $('gameOverlay').classList.remove('hidden');renderHome();}
-function completeWorld(){running=false;gameOver=true;let arr=progress.completed||[];if(!arr.includes(worldIndex))arr.push(worldIndex);progress.completed=arr;progress.unlocked=Math.max(progress.unlocked||0,Math.min(8,worldIndex+1));progress.best=Math.max(progress.best||0,Math.floor(score));progress.scores[worldIndex]=Math.max(progress.scores[worldIndex]||0,Math.floor(worldScore));progress.items[worldIndex]=(progress.items[worldIndex]||0);bonusLife=true;save();audio.clear();$('overlayEyebrow').textContent='WORLD CLEARED';$('overlayTitle').textContent='CLEAN HOP.';$('overlayText').textContent=worldIndex===8?'You reached the Singularity. Expedition complete.':'You cleared '+worlds[worldIndex].name+'. '+worldItems+' '+worlds[worldIndex].item+' collected. Next world unlocked + one last-chance save.';$('overlayAction').textContent=worldIndex===8?'PLAY AGAIN':'NEXT WORLD ↗';$('overlayAction').onclick=()=>startGame(worldIndex===8?8:worldIndex+1);$('overlaySecondary').classList.remove('hidden');$('gameOverlay').classList.remove('hidden');renderHome();}
+function endRun(){if(!running&&gameOver)return;running=false;gameOver=true;audio.hit();progress.best=Math.max(progress.best||0,Math.floor(score));save();if(bonusLife&&!usedLastChance){overlayMode='lastchance';usedLastChance=true;bonusLife=false;$('lifeText').textContent='LAST CHANCE USED';$('overlayEyebrow').textContent='ONE MORE SHOT';$('overlayTitle').textContent='NOT DONE YET.';$('overlayText').textContent='Your world-clear reward gives you one final save.';$('overlayAction').textContent='USE LAST CHANCE';overlayMode='lastchance';}else{overlayMode='retry';$('overlayEyebrow').textContent='RUN OVER';$('overlayTitle').textContent='ORBIT INTERRUPTED';$('overlayText').textContent='Score '+Math.floor(score).toLocaleString()+' · '+worldItems+' '+worlds[worldIndex].item.toLowerCase()+' collected · Best '+Math.floor(progress.best).toLocaleString();$('overlayAction').textContent='RETRY WORLD';overlayMode='retry';$('overlaySecondary').classList.remove('hidden');} $('gameOverlay').classList.remove('hidden');renderHome();}
+function completeWorld(){running=false;gameOver=true;overlayMode='next';let arr=progress.completed||[];if(!arr.includes(worldIndex))arr.push(worldIndex);progress.completed=arr;progress.unlocked=Math.max(progress.unlocked||0,Math.min(8,worldIndex+1));progress.best=Math.max(progress.best||0,Math.floor(score));progress.scores[worldIndex]=Math.max(progress.scores[worldIndex]||0,Math.floor(worldScore));progress.items[worldIndex]=(progress.items[worldIndex]||0);bonusLife=true;save();audio.clear();$('overlayEyebrow').textContent='WORLD CLEARED';$('overlayTitle').textContent='CLEAN HOP.';$('overlayText').textContent=worldIndex===8?'You reached the Singularity. Expedition complete.':'You cleared '+worlds[worldIndex].name+'. '+worldItems+' '+worlds[worldIndex].item+' collected. Next world unlocked + one last-chance save.';$('overlayAction').textContent=worldIndex===8?'PLAY AGAIN':'NEXT WORLD ↗';overlayMode='next';$('overlaySecondary').classList.remove('hidden');$('gameOverlay').classList.remove('hidden');renderHome();}
 function worldForce(dt){let w=worldIndex,d=dimensions();if(w===1)ball.vx=(ball.vx||0)+Math.sin(runTime*.0015)*.018*dt;if(w===3)ball.vy+=Math.sin(runTime*.002+ball.y*.01)*.035*dt;if(w===4&&grounded)ball.vx=(ball.vx||0)*.94;if(w===6)ball.vy+=Math.sin(runTime*.0017)*.045*dt;if(w===7)ball.vy+=Math.sin(runTime*.0012)*.035*dt;if(w===8){ball.vy+=Math.sin(runTime*.001)*.025*dt;if(ball.y<d.h*.25)ball.vy+=.12*dt;}}
 function update(dt,t){let d=dimensions(),w=worldIndex,df=difficulty();runTime=t;let speed=baseSpeed*(1+Math.min(.14,stageDistance/2900*.14))*(boostTimer>0?1.15:1);camera+=speed*dt;stageDistance+=speed*dt;score+=speed*.075*dt*(boostTimer>0?2:1);if(comboTimer>0){comboTimer-=dt;if(comboTimer<=0)combo=0;}if(boostTimer>0)boostTimer-=dt;if(magnetTimer>0)magnetTimer-=dt;
- let g=gravity;if(w===8)g=-gravity*.72;ball.vy+=g*dt;worldForce(dt);ball.y+=ball.vy*dt;ball.x=Math.max(ball.r+10,Math.min(d.w*.38,ball.x+(ball.vx||0)*dt));ball.vx=(ball.vx||0)*.96;ball.rot+=.09*dt;ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>9)ball.trail.shift();
- let lastP=platforms[platforms.length-1];while(lastP&&lastP.x-camera<d.w+280){let nx=lastP.x+lastP.w+lastP.gap;let end=spawnSegment(nx);lastP=platforms[platforms.length-1];lastP.gap=end-(lastP.x+lastP.w);}
+ let g=gravity;if(w===8)g=-gravity*.72;if(jumpBuffer>0)jumpBuffer-=dt;if(grounded)coyoteTime=6;else coyoteTime=Math.max(0,coyoteTime-dt);ball.vy+=g*dt;worldForce(dt);ball.y+=ball.vy*dt;ball.x=Math.max(ball.r+10,Math.min(d.w*.38,ball.x+(ball.vx||0)*dt));ball.vx=(ball.vx||0)*.96;ball.rot+=.09*dt;ball.trail.push({x:ball.x,y:ball.y});if(ball.trail.length>9)ball.trail.shift();
+ while(nextSpawnX-camera<d.w+420) spawnSegment();
  platforms=platforms.filter(p=>p.x-camera>-220);hazards=hazards.filter(h=>h.x-camera>-100);pickups=pickups.filter(p=>!p.got&&p.x-camera>-60);boosts=boosts.filter(p=>!p.got&&p.x-camera>-60);
- grounded=false;for(let p of platforms){let sx=p.x-camera;if(ball.x+ball.r>sx&&ball.x-ball.r<sx+p.w&&ball.vy>=0&&ball.y+ball.r>=p.y&&ball.y+ball.r<=p.y+p.h+Math.max(0,ball.vy*dt)+5){ball.y=p.y-ball.r;ball.vy=0;grounded=true;if(w===4)ball.vx=(ball.vx||0)+.12;if(w===2&&Math.random()<.02)burst(ball.x,ball.y+ball.r,'#a4e9a5',2);}}
+ grounded=false;let landed=false;for(let p of platforms){let sx=p.x-camera;if(ball.x+ball.r>sx&&ball.x-ball.r<sx+p.w&&ball.vy>=0&&ball.y+ball.r>=p.y&&ball.y+ball.r<=p.y+p.h+Math.max(0,ball.vy*dt)+5){ball.y=p.y-ball.r;ball.vy=0;grounded=true;landed=true;if(w===4)ball.vx=(ball.vx||0)+.12;if(w===2&&Math.random()<.02)burst(ball.x,ball.y+ball.r,'#a4e9a5',2);}}
+ if(!landed&&!grounded)coyoteTime=Math.max(0,coyoteTime-dt);if(landed&&jumpBuffer>0)performJump();
  for(let h of hazards){let hx=h.x-camera,hy=h.y;if(ball.x+ball.r>hx&&ball.x-ball.r<hx+h.w&&ball.y+ball.r>hy&&ball.y-ball.r<hy+h.h){getHit();return;}}
  for(let p of pickups){let px=p.x-camera,py=p.y;if(magnetTimer>0){let dx=ball.x-px,dy=ball.y-py,dist=Math.hypot(dx,dy);if(dist<155){p.x+=dx*.09;p.y+=dy*.09;px=p.x-camera;py=p.y;}}if(Math.hypot(ball.x-px,ball.y-py)<ball.r+p.r+7)collect(p);}
  for(let b of boosts){let bx=b.x-camera;if(Math.hypot(ball.x-bx,ball.y-b.y)<ball.r+b.r+5&&!b.got){b.got=true;audio.boost();if(b.type==='double')boostTimer=420;if(b.type==='magnet')magnetTimer=480;if(b.type==='shield')shield=1;score+=35;popup(bx,b.y,'POWER +35','#fff0a6');burst(bx,b.y,'#fff0a6',15);}}
@@ -89,6 +151,17 @@ function draw(t){let d=dimensions(),w=worldIndex;drawLandscape(w,t,d); // distan
  if(ball){for(let i=0;i<ball.trail.length;i++){let p=ball.trail[i];ctx.globalAlpha=i/ball.trail.length*.25;ctx.fillStyle=worlds[w].color;ctx.beginPath();ctx.arc(p.x,p.y,ball.r*(i/ball.trail.length)*.7,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;let grd=ctx.createRadialGradient(ball.x-5,ball.y-6,1,ball.x,ball.y,ball.r*1.8);grd.addColorStop(0,'#fff');grd.addColorStop(.25,'#c5fff8');grd.addColorStop(.65,worlds[w].color);grd.addColorStop(1,'#29234d');ctx.shadowColor=worlds[w].color;ctx.shadowBlur=shield?28:17;ctx.fillStyle=grd;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;if(shield){ctx.strokeStyle='#a8f7ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(ball.x,ball.y,ball.r+7,0,Math.PI*2);ctx.stroke();}}
  // speed streaks
  if(!settings.reduced){ctx.globalAlpha=.13;ctx.strokeStyle=worlds[w].color;for(let i=0;i<5;i++){let y=(i*67+t*.06)%d.h;ctx.beginPath();ctx.moveTo(d.w*.62,y);ctx.lineTo(d.w*.62+30+baseSpeed*7,y);ctx.stroke();}ctx.globalAlpha=1;}}
-function loop(t){if(!running||paused)return;let dt=Math.min(2.2,(t-last)/16.67||1);last=t;update(dt,t);draw(t);if(running)raf=requestAnimationFrame(loop);}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&running&&!paused){
+    paused=true;cancelAnimationFrame(raf);raf=0;
+    overlayMode='pause';
+    $('overlayEyebrow').textContent='PAUSED';
+    $('overlayTitle').textContent='TAKE A BREATHER';
+    $('overlayText').textContent='Your run is paused.';
+    $('overlayAction').textContent='RESUME';
+    $('gameOverlay').classList.remove('hidden');
+  }
+});
+function loop(t){raf=0;if(!running||paused)return;let dt=Math.max(0.25,Math.min(1.5,(t-last)/16.67||1));last=t;update(dt,t);draw(t);if(running)raf=requestAnimationFrame(loop);}
 $('overlaySecondary').onclick=()=>show('worldScreen');renderHome();renderSettings();resize();
 })();
